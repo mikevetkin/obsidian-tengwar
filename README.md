@@ -62,10 +62,12 @@ By installing Tengwar and [Spaced Repetition](obsidian://show-plugin?id=obsidian
 
 ![Tengwar Text Examples](assets/spaced-30fps-1080px.gif)
 
-## Editing mode (WIP)
+## Editing mode
 
-> [!IMPORTANT]
-> In the editing mode, the Elvish letters turn into nonsense. Support for Tengwar in edit mode is currently in development.
+Tengwar stays readable while editing a code block in Live Preview and Source mode.
+The editor uses the same font selection and optional Tehtar highlighting as Reading view.
+The opening and closing code fences keep the normal editor font, and your Markdown
+stores the original characters. No system font installation is needed.
 
 ## Contacts
 
