@@ -16,7 +16,11 @@ const markdown = new Language(defineLanguageFacet(), parser);
 const csur = '\uE000\uE040\uE010\uE046';
 let views: EditorView[] = [];
 
-function createView(doc: string, overrides: Partial<PluginSettings> = {}) {
+function createView(
+  doc: string,
+  overrides: Partial<PluginSettings> = {},
+  useHighlightRanges = false,
+) {
   const settings = { ...DEFAULT_PLUGIN_SETTINGS, ...overrides };
   const parent = document.createElement('div');
   parent.className = 'markdown-source-view mod-cm6';
@@ -24,7 +28,10 @@ function createView(doc: string, overrides: Partial<PluginSettings> = {}) {
   const view = new EditorView({
     state: EditorState.create({
       doc,
-      extensions: [markdown, tengwarEditorExtension(settings)],
+      extensions: [
+        markdown,
+        tengwarEditorExtension(settings, useHighlightRanges),
+      ],
     }),
     parent,
   });
@@ -43,6 +50,44 @@ afterEach(() => {
 });
 
 describe('Editing Tengwar blocks', () => {
+  it('updates iOS Tehtar ranges without splitting the text in the editor', async () => {
+    const registry = new Map<string, Set<Range>>();
+    const css = Object.getOwnPropertyDescriptor(window, 'CSS');
+    const highlight = Object.getOwnPropertyDescriptor(window, 'Highlight');
+    Object.defineProperties(window, {
+      CSS: { configurable: true, value: { highlights: registry } },
+      Highlight: { configurable: true, value: Set },
+    });
+    const selectedTehtar = () =>
+      Array.from(registry.get('tengwar-tehtar') ?? [], (range) =>
+        range.toString(),
+      );
+
+    try {
+      const doc = `\`\`\`teng\n${csur}\n\`\`\``;
+      const view = createView(doc, { tehtarColor: '#f4ba1a' }, true);
+      await Promise.resolve();
+
+      expect(styledLines(view)[0].childNodes).toHaveLength(1);
+      expect(view.dom.querySelector('.tengwar-editor-tehtar')).toBeNull();
+      expect(selectedTehtar()).toEqual(['\uE040', '\uE046']);
+
+      const firstMark = doc.indexOf('\uE040');
+      view.dispatch({
+        changes: { from: firstMark, to: firstMark + 1, insert: '\uE044' },
+      });
+      expect(selectedTehtar()).toEqual(['\uE044', '\uE046']);
+
+      view.dispatch({ effects: StateEffect.reconfigure.of([markdown]) });
+      expect(registry.size).toBe(0);
+    } finally {
+      if (css) Object.defineProperty(window, 'CSS', css);
+      else Reflect.deleteProperty(window, 'CSS');
+      if (highlight) Object.defineProperty(window, 'Highlight', highlight);
+      else Reflect.deleteProperty(window, 'Highlight');
+    }
+  });
+
   it('styles CSUR and its Latin transcription without changing the Markdown', () => {
     const doc = `Before\n\`\`\`teng\n${csur}\n\nEt Eärello\nEndorenna utúlien.\n\`\`\`\nAfter`;
     const view = createView(doc);

@@ -107,6 +107,10 @@
 .highlighted-tehtar {
 }
 
+::highlight(tengwar-tehtar) {
+  color: var(--tengwar-tehtar-color);
+}
+
 .markdown-source-view.mod-cm6
 .markdown-rendered .tengwarBlock {
   padding: var(--size-4-3) 0 var(--size-4-3) calc(10px + 1px);

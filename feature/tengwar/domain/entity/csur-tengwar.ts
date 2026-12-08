@@ -20,3 +20,11 @@ export const TENGWAR_TEHTAR_CSUR_START = 0xe040;
 export const TENGWAR_TEHTAR_CSUR_END = 0xe05d;
 
 export const TENGWAR_TEHTAR_CSUR_REG_EXP = /[\uE040-\uE05D]/;
+
+export function* getTehtarRanges(text: string) {
+  const tehtar = new RegExp(`${TENGWAR_TEHTAR_CSUR_REG_EXP.source}+`, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = tehtar.exec(text))) {
+    yield { from: match.index, to: match.index + match[0].length };
+  }
+}

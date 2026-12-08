@@ -54,7 +54,9 @@ Both ways is supported.
 
 ## Supported devices
 
-The plugin supports all devices. But at the moment, on Apple devices, there are problems with rendering some CSUR fonts.
+Tengwar runs on desktop and mobile. On iOS, CSS Custom Highlight colors Tehtar
+while keeping them attached to their letters. Older iOS versions without this
+API render Tehtar in the text color.
 
 ## Using with other plugins
 
@@ -64,7 +66,8 @@ By installing Tengwar and [Spaced Repetition](obsidian://show-plugin?id=obsidian
 
 ## Editing mode
 
-Tengwar stays readable while editing a code block in Live Preview and Source mode.
+Tengwar stays readable while editing a `teng` block in Live Preview and Source
+mode, including when the cursor is inside the block.
 The editor uses the same font selection and optional Tehtar highlighting as Reading view.
 The opening and closing code fences keep the normal editor font, and your Markdown
 stores the original characters. No system font installation is needed.

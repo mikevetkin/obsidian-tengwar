@@ -1,5 +1,9 @@
 import { syntaxTree } from '@codemirror/language';
-import { EditorState, Extension, Range } from '@codemirror/state';
+import {
+  EditorState,
+  Extension,
+  Range as DecorationRange,
+} from '@codemirror/state';
 import {
   Decoration,
   DecorationSet,
@@ -8,14 +12,27 @@ import {
   ViewUpdate,
 } from '@codemirror/view';
 import { PluginSettings } from 'feature/settings/domain/entity/plugin-settings';
+import { getTehtarRanges } from '../domain/entity/csur-tengwar';
 import { getEncoding } from '../domain/lib/get-encoding';
 import { getTengwarFontClass } from '../domain/lib/get-tengwar-font-class';
 import { makeProcessorLanguagesList } from '../domain/lib/make-processor-languages-list';
+import {
+  clearTehtarHighlights,
+  getTehtarHighlightMode,
+  setTehtarHighlights,
+  TEHTAR_COLOR_PROPERTY,
+  TehtarHighlightMode,
+} from '../domain/lib/tehtar-highlights';
 
 interface TengwarBlock {
   from: number;
   to: number;
   language: string;
+}
+
+interface EditorDecorations {
+  decorations: DecorationSet;
+  highlights: { from: number; to: number }[];
 }
 
 export function getTengwarBlocks(
@@ -73,9 +90,15 @@ export function getTengwarBlocks(
 function buildDecorations(
   view: EditorView,
   settings: PluginSettings,
-): DecorationSet {
-  const ranges: Range<Decoration>[] = [];
+  mode: TehtarHighlightMode,
+): EditorDecorations {
+  const ranges: DecorationRange<Decoration>[] = [];
+  const highlights: EditorDecorations['highlights'] = [];
   const { doc } = view.state;
+  const attributes =
+    mode === 'range'
+      ? { style: `${TEHTAR_COLOR_PROPERTY}: ${settings.tehtarColor}` }
+      : undefined;
 
   for (const block of getTengwarBlocks(view.state, settings)) {
     // Detect the encoding from the entire block, including text off screen.
@@ -87,6 +110,7 @@ function buildDecorations(
     );
     const lineDecoration = Decoration.line({
       class: `tengwar-editor ${font}`,
+      attributes,
     });
     const decoratedLines = new Set<number>();
 
@@ -102,35 +126,59 @@ function buildDecorations(
         const line = doc.line(number);
         ranges.push(lineDecoration.range(line.from));
 
-        if (settings.isHighlightedTehtar) {
-          const tehtar = /[\uE040-\uE05D]+/g;
-          let match: RegExpExecArray | null;
-          while ((match = tehtar.exec(line.text))) {
+        if (mode === 'none') continue;
+        for (const match of getTehtarRanges(line.text)) {
+          const from = line.from + match.from;
+          const to = line.from + match.to;
+          if (mode === 'span') {
             ranges.push(
               Decoration.mark({
                 class: 'tengwar-editor-tehtar',
                 attributes: { style: `color: ${settings.tehtarColor}` },
-              }).range(
-                line.from + match.index,
-                line.from + match.index + match[0].length,
-              ),
+              }).range(from, to),
             );
+          } else if (
+            view.visibleRanges.some(
+              (visible) => from >= visible.from && to <= visible.to,
+            )
+          ) {
+            highlights.push({ from, to });
           }
         }
       }
     }
   }
 
-  return Decoration.set(ranges, true);
+  return { decorations: Decoration.set(ranges, true), highlights };
 }
 
-export function tengwarEditorExtension(settings: PluginSettings): Extension {
+export function tengwarEditorExtension(
+  settings: PluginSettings,
+  useHighlightRanges = false,
+): Extension {
   return ViewPlugin.fromClass(
     class {
-      decorations: DecorationSet;
+      private readonly mode: TehtarHighlightMode;
+      private rendered: EditorDecorations;
+      private destroyed = false;
 
-      constructor(view: EditorView) {
-        this.decorations = buildDecorations(view, settings);
+      constructor(private readonly view: EditorView) {
+        this.mode = getTehtarHighlightMode(
+          view.dom,
+          settings.isHighlightedTehtar,
+          useHighlightRanges,
+        );
+        this.rendered = buildDecorations(view, settings, this.mode);
+        if (this.mode === 'range') {
+          // The view creates its initial document DOM after constructing plugins.
+          queueMicrotask(() => {
+            if (!this.destroyed) this.docViewUpdate(view);
+          });
+        }
+      }
+
+      get decorations(): DecorationSet {
+        return this.rendered.decorations;
       }
 
       update(update: ViewUpdate) {
@@ -140,8 +188,30 @@ export function tengwarEditorExtension(settings: PluginSettings): Extension {
           update.selectionSet ||
           syntaxTree(update.startState) !== syntaxTree(update.state)
         ) {
-          this.decorations = buildDecorations(update.view, settings);
+          this.rendered = buildDecorations(update.view, settings, this.mode);
         }
+      }
+
+      docViewUpdate(view: EditorView): void {
+        if (this.mode !== 'range') return;
+
+        const ranges = this.rendered.highlights.map(({ from, to }) => {
+          const start = view.domAtPos(from);
+          const end = view.domAtPos(to);
+          const range = view.dom.ownerDocument.createRange();
+          range.setStart(start.node, start.offset);
+          range.setEnd(end.node, end.offset);
+          return range;
+        });
+        setTehtarHighlights(
+          view.dom,
+          ranges.filter((range) => !range.collapsed),
+        );
+      }
+
+      destroy(): void {
+        this.destroyed = true;
+        if (this.mode === 'range') clearTehtarHighlights(this.view.dom);
       }
     },
     { decorations: (plugin) => plugin.decorations },
