@@ -3,7 +3,10 @@ import { ProcessorLanguages } from 'feature/tengwar/domain/entity/processor-lang
 import { tengProcessor } from 'feature/tengwar/domain/lib/teng-processor';
 import { getTextWithBreaks } from './get-text-with-breaks';
 
-export const refreshProcessors = (settings: PluginSettings) => {
+export const refreshProcessors = (
+  settings: PluginSettings,
+  useHighlightRanges: boolean,
+) => {
   const elements = document.querySelectorAll(
     `[id^="${settings.tengwarKeywrod}"]`,
   );
@@ -17,6 +20,12 @@ export const refreshProcessors = (settings: PluginSettings) => {
     element.className = '';
     element.id = '';
 
-    tengProcessor(source, element as HTMLElement, settings, processorLanguage);
+    tengProcessor(
+      source,
+      element as HTMLElement,
+      settings,
+      processorLanguage,
+      useHighlightRanges,
+    );
   });
 };

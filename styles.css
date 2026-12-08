@@ -61,34 +61,41 @@
     format('woff2');
 }
 
-.alcarin {
+.alcarin,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.alcarin {
   font-family: AlcarinTengwar;
 }
 
-.artano {
+.artano,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.artano {
   font-family: TengwarArtano;
   line-height: 2.6em !important;
 }
 
-.telcontar {
+.telcontar,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.telcontar {
   font-feature-settings: 'alts' 2;
   font-family: TengwarTelcontar;
 }
 
-.freemono {
+.freemono,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.freemono {
   font-family: FreeMonoTengwar;
 }
 
-.annatar {
+.annatar,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.annatar {
   font-family: Annatar;
 }
 
-.eldamar {
+.eldamar,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.eldamar {
   font-family: Eldamar, Annatar;
   line-height: 1.7em !important;
 }
 
-.primate {
+.primate,
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor.primate {
   font-family: Parmaite, Annatar;
   vertical-align: 0.2em;
 }
@@ -100,6 +107,10 @@
 .highlighted-tehtar {
 }
 
+::highlight(tengwar-tehtar) {
+  color: var(--tengwar-tehtar-color);
+}
+
 .markdown-source-view.mod-cm6
 .markdown-rendered .tengwarBlock {
   padding: var(--size-4-3) 0 var(--size-4-3) calc(10px + 1px);
@@ -108,4 +119,20 @@
 .tengwarBlock {
   font-size: 1.2rem;
   padding: var(--size-4-3) 0 var(--size-4-3) calc(var(--size-4-6) + 1px);
+}
+
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor {
+  font-size: 1.2rem;
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor .cm-hmd-codeblock {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.markdown-source-view.mod-cm6 .cm-line.tengwar-editor .cm-formatting-quote {
+  font-family: var(--font-monospace);
 }

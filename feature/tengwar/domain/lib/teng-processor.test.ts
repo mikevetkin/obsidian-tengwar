@@ -43,6 +43,42 @@ describe('Common requirements', () => {
 
     expect(block.querySelectorAll('br').length).toBe(3);
   });
+
+  it.each([
+    {
+      mode: 'with highlighting off',
+      highlight: false,
+      useHighlightRanges: false,
+    },
+    { mode: 'in the iOS renderer', highlight: true, useHighlightRanges: true },
+  ])(
+    'keeps each line in one text node $mode',
+    ({ highlight, useHighlightRanges }) => {
+      const glyphs = '\uE0AE\uE046\uE000';
+      const source = `${glyphs}\n\nEt\n`;
+
+      tengProcessor(
+        source,
+        block,
+        pluginSettings({ isHighlightedTehtar: highlight }),
+        'teng',
+        useHighlightRanges,
+      );
+
+      expect(
+        Array.from(block.childNodes, (node) => [
+          node.nodeName,
+          node.textContent,
+        ]),
+      ).toEqual([
+        ['#text', glyphs],
+        ['BR', ''],
+        ['BR', ''],
+        ['#text', 'Et'],
+        ['BR', ''],
+      ]);
+    },
+  );
 });
 
 describe('ConScript Unicode Registry (U+E000 - U+E07F)', () => {

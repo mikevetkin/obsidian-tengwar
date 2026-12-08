@@ -8,7 +8,7 @@ export const getTengwarFontClass = (
   language: ProcessorLanguages,
 ) => {
   if (language && language !== settings.tengwarKeywrod) {
-    return language.split('-')[1];
+    return language.slice(settings.tengwarKeywrod.length + 1);
   }
 
   switch (encoding) {
